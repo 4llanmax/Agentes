@@ -6,7 +6,7 @@ import sys
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
-    QApplication, QFileDialog, QLabel, QMessageBox,
+    QApplication, QFileDialog, QLabel,
     QPushButton, QVBoxLayout, QWidget,
 )
 
@@ -48,16 +48,8 @@ class Tela(QWidget):
         )
         if not pasta:
             return
-        self.hide()
-        resultado = subprocess.run(
-            [os.path.join(BASE, "sessao"), agente, pasta]
-        )
-        if resultado.returncode != 0:
-            QMessageBox.warning(
-                self, "Agentes Isolados",
-                "Essa pasta já está em uso em outra sessão:\n" + pasta,
-            )
-        self.show()
+        subprocess.Popen([os.path.join(BASE, "sessao"), agente, pasta])
+        QApplication.quit()
 
 
 if __name__ == "__main__":
