@@ -1,0 +1,43 @@
+x-base: &base
+  build: .
+  working_dir: /workspace
+  cap_add:
+    - SYS_ADMIN
+  security_opt:
+    - seccomp=unconfined
+    - apparmor=unconfined
+  environment:
+    - GIT_CONFIG_COUNT=1
+    - GIT_CONFIG_KEY_0=safe.directory
+    - GIT_CONFIG_VALUE_0=/workspace
+  stdin_open: true
+  tty: true
+
+services:
+  claude:
+    <<: *base
+    command: ["claude"]
+    volumes:
+      - ${PROJECT_DIR:?PROJECT_DIR nao informado}:/workspace
+      - claude-config:/root/.claude
+      - claude-home:/root/.config/claude
+  codex:
+    <<: *base
+    command: ["codex"]
+    ports:
+      - "127.0.0.1:1455:1455"
+    volumes:
+      - ${PROJECT_DIR:?PROJECT_DIR nao informado}:/workspace
+      - codex-config:/root/.codex
+  antigravity:
+    <<: *base
+    command: ["agy"]
+    volumes:
+      - ${PROJECT_DIR:?PROJECT_DIR nao informado}:/workspace
+      - antigravity-config:/root/.gemini
+
+volumes:
+  claude-config:
+  claude-home:
+  codex-config:
+  antigravity-config:

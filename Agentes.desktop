@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Agentes Isolados
+Comment=Claude, Codex e Gemini isolados por projeto
+Exec=/mnt/dados1/allan/Programas/Agentes/Agentes
+Icon=utilities-terminal
+Terminal=false
+Categories=Development;

@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+BASE="$(cd "$(dirname "$0")" && pwd)"
+PROJETOS="/mnt/dados1/allan/Projetos"
+mkdir -p "$BASE/.locks"
+
+while true; do
+  AGENTE=$(kdialog --title "Agentes isolados" --menu "Escolha o agente:" \
+    claude "Claude" codex "Codex" antigravity "Antigravity") || exit 0
+
+  PASTA=$(kdialog --title "Base do projeto" --getexistingdirectory "$PROJETOS") || continue
+
+  CHAVE=$(printf '%s' "$PASTA" | sha256sum | cut -d' ' -f1)
+  TRAVA="$BASE/.locks/$CHAVE.lock"
+  exec 9>"$TRAVA"
+  if ! flock -n 9; then
+    kdialog --error "Essa pasta ja esta em uso em outra sessao:\n$PASTA"
+    continue
+  fi
+
+  EXTRA=""
+  if [ -f "$PASTA/.git" ]; then
+    ALVO=$(sed -n 's/^gitdir:[[:space:]]*//p' "$PASTA/.git" | head -1)
+    case "$ALVO" in
+      /*) ;;
+      *) ALVO="$PASTA/$ALVO" ;;
+    esac
+    ALVO=$(realpath -m "$ALVO")
+    if [ -d "$ALVO" ] && [ -f "$ALVO/HEAD" ]; then
+      NOME_MOD=$(basename "$ALVO")
+      EXTRA="-v $ALVO:/.git/modules/$NOME_MOD"
+    fi
+  fi
+
+  NOME="agente-$AGENTE-$$"
+  konsole --separate --nofork --title "Agente $AGENTE — $PASTA" -e bash -lc \
+    "cd '$BASE' && PROJECT_DIR='$PASTA' docker compose --progress quiet run --rm --name '$NOME' $EXTRA $AGENTE"
+  docker rm -f "$NOME" >/dev/null 2>&1 || true
+
+  flock -u 9
+  exec 9>&-
+done
